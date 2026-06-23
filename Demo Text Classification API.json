@@ -1,0 +1,140 @@
+{
+  "name": "Demo: Text Classification API",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "/classify",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "61064fa9-cb76-4800-8a3c-b4d98456ae76",
+      "name": "Webhook",
+      "webhookId": "0a33e66d-8f63-42f0-ac84-d6050bd59e83"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "={{ $json.body.text }}"
+            },
+            {
+              "role": "system",
+              "content": "You are a text classifier. Analyze the input and return ONLY valid JSON, no markdown, no explanation, no backticks.\n\nReturn this exact structure:\n{\n  \"category\": \"inquiry|complaint|request|other\",\n  \"priority\": \"high|medium|low\",\n  \"action_required\": true or false,\n  \"summary\": \"one sentence summary\",\n  \"deadline_mentioned\": true or false\n}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "25040272-351e-4942-9c6d-da1e359963a1",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "OpenAI Demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "raw = _items[0][\"json\"][\"output\"][0][\"content\"][0][\"text\"]\nclean = raw.replace(\"\\n\", \"\").replace(\"  \", \"\")\nreturn [{\"json\": {\"result\": clean}}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "id": "79ea71de-ee52-4b0d-9c34-aa2b8c296eae",
+      "name": "Code in Python"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.result }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        768,
+        0
+      ],
+      "id": "a30503bf-1c33-4442-bbd1-393c217c1f54",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in Python",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "dfa79fa8-73ed-4c9c-9c94-722909534bb8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_INSTANCE_ID"
+  },
+  "nodeGroups": [],
+  "id": "A7pjHIPFMLVqG2UD",
+  "tags": []
+}
